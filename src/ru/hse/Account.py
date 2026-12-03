@@ -4,6 +4,12 @@ from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.OperationResponse import OperationResponse
 
 
+class SessionId(int):
+    def __bool__(self) -> bool:
+        # A session ID can be zero. None represents an absent session.
+        return True
+
+
 class Account:
     def __init__(self, login):
         self.storage: "Optional[IAccountDataSource]" = None

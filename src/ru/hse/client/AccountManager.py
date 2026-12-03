@@ -2,7 +2,7 @@ from collections import deque
 from threading import Lock
 from typing import Optional
 
-from ru.hse.Account import Account
+from ru.hse.Account import Account, SessionId
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.IAuthorizationSource import IAuthorizationSource
 from ru.hse.OperationException import OperationException
@@ -22,7 +22,7 @@ class AccountManager:
         self.init(serv, server_accounts_data)
 
     @staticmethod
-    def get_encoded_password(password: str = "") -> Optional[str]:
+    def get_encoded_password(password: str | None = None) -> Optional[str]:
         return f"encoded_{password}" if password else None
 
     def init(self, auth_source: IAuthorizationSource, data_source: IAccountDataSource):
@@ -127,14 +127,18 @@ class AccountManager:
                         )
             return None
 
+    def _require_auth_source(self) -> IAuthorizationSource:
+        if self.server_auth_data is None:
+            raise RuntimeError("Authorization source is not initialized")
+        return self.server_auth_data
+
     def call_register(self, login: str, password: str) -> OperationResponse:
-        assert self.server_auth_data is not None
-        response = self.server_auth_data.register(login, password)
+        response = self._require_auth_source().register(login, password)
         if response.code == OperationResponse.SUCCEED:
             answer = response.body
-            if answer and isinstance(answer, int):  # Assuming int instead of Long
+            if isinstance(answer, int):
                 account = Account(login)
-                account.active_session = answer
+                account.active_session = SessionId(answer)
                 account.init_data_storage(self.server_accounts_data)
                 return OperationResponse(code=OperationResponse.SUCCEED, body=account)
         else:
@@ -154,13 +158,12 @@ class AccountManager:
         )
 
     def call_login(self, login: str, password: str) -> OperationResponse:
-        assert self.server_auth_data is not None
-        response = self.server_auth_data.login(login, password)
+        response = self._require_auth_source().login(login, password)
         if response.code == OperationResponse.SUCCEED:
             answer = response.body
             if isinstance(answer, int):
                 account = Account(login)
-                account.active_session = answer
+                account.active_session = SessionId(answer)
                 account.init_data_storage(self.server_accounts_data)
                 return OperationResponse(code=OperationResponse.SUCCEED, body=account)
         else:
@@ -181,11 +184,11 @@ class AccountManager:
         )
 
     def call_logout(self, account: Account) -> OperationResponse:
-        assert self.server_auth_data is not None
+        auth_source = self._require_auth_source()
         active_session = account.get_active_session()
-        if not active_session:
+        if active_session is None:
             return OperationResponse(code=OperationResponse.NOT_LOGGED)
-        response = self.server_auth_data.logout(account.get_login(), active_session)
+        response = auth_source.logout(account.get_login(), active_session)
         match response.code:
             case (
                 OperationResponse.SUCCEED

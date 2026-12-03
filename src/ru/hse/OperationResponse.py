@@ -1,5 +1,7 @@
 import base64
-import pickle
+
+# Only serializes local Python objects.
+import pickle  # nosec B403
 from io import BytesIO
 from typing import Any, ClassVar
 

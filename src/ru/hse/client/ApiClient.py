@@ -1,10 +1,17 @@
-import subprocess
+import os
+import re
+
+# Used only for the shell-free ping call.
+import subprocess  # nosec B404
+from shutil import which
 
 import requests
 
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.IAuthorizationSource import IAuthorizationSource
 from ru.hse.OperationResponse import OperationResponse
+
+REQUEST_TIMEOUT = 10
 
 
 class ApiClient(IAccountDataSource, IAuthorizationSource):
@@ -20,6 +27,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 f"{self.connection_uri}/account/withdraw",
                 json=json_body,
                 headers=headers,
+                timeout=REQUEST_TIMEOUT,
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -36,7 +44,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 f"{self.connection_uri}/account/deposit",
                 json=json_body,
                 headers=headers,
-                verify=False,
+                timeout=REQUEST_TIMEOUT,
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -53,6 +61,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 f"{self.connection_uri}/account/balance",
                 json=json_body,
                 headers=headers,
+                timeout=REQUEST_TIMEOUT,
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -66,7 +75,10 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
         headers = {"Content-Type": "application/json"}
         try:
             response = requests.post(
-                f"{self.connection_uri}/register", json=data, headers=headers
+                f"{self.connection_uri}/register",
+                json=data,
+                headers=headers,
+                timeout=REQUEST_TIMEOUT,
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -76,8 +88,24 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
 
     def ping(self, host: str, retry_count: int) -> bool:
-        proc = subprocess.Popen(f"ping -c 1 {host}", shell=True)
-        return proc.wait() == 0
+        if not re.fullmatch(r"[a-zA-Z0-9:.][a-zA-Z0-9.:%_-]*", host):
+            return False
+        if os.name == "nt":
+            executable = os.path.join(os.environ["SystemRoot"], "System32", "ping.exe")
+            count_flag = "-n"
+        else:
+            executable = which("ping", path="/usr/bin:/bin:/usr/sbin:/sbin")
+            count_flag = "-c"
+        if executable is None:
+            return False
+        try:
+            # The executable comes from system directories and the host was validated.
+            result = subprocess.run(  # nosec B603
+                [executable, count_flag, "1", host], check=False, timeout=5
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return result.returncode == 0
 
     def login(self, login: str, password: str) -> OperationResponse:
         data = {"login": login, "password": password}
@@ -85,7 +113,10 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
 
         try:
             response = requests.post(
-                f"{self.connection_uri}/login", json=data, headers=headers
+                f"{self.connection_uri}/login",
+                json=data,
+                headers=headers,
+                timeout=REQUEST_TIMEOUT,
             )
 
             response.raise_for_status()
@@ -100,7 +131,10 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
         headers = {"Content-Type": "application/json"}
         try:
             response = requests.post(
-                f"{self.connection_uri}/account/logout", json=json_body, headers=headers
+                f"{self.connection_uri}/account/logout",
+                json=json_body,
+                headers=headers,
+                timeout=REQUEST_TIMEOUT,
             )
 
             response.raise_for_status()
