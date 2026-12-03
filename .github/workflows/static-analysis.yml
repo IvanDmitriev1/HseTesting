@@ -108,8 +108,16 @@ jobs:
           exit "${statuses[1]}"
       - name: Pytest
         shell: bash
+        timeout-minutes: 2
         run: |
           set -euo pipefail
+          port=17000
+          export SERVER_URL="http://127.0.0.1:$port"
+          coproc { cd server && exec java -jar HomeTask04Java.jar "$port"; }
+          server_pid=$!
+          trap 'if [[ -v COPROC[1] ]]; then printf "stop\n" >&"${COPROC[1]}"; wait "$server_pid"; fi' EXIT
+          # The server prints this line after registering all routes.
+          timeout 20s grep -Fm1 "Server is running on http://localhost:$port" <&"${COPROC[0]}"
           report=reports/static-analysis.md
           printf '\n## Pytest\n\nCommand: `python -m pytest`\n\n```text\n' >> "$report"
           set +e
