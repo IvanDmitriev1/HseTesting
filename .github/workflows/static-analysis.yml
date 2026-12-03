@@ -85,9 +85,9 @@ jobs:
         run: |
           set -euo pipefail
           report=reports/static-analysis.md
-          printf '\n## Vulture\n\nCommand: `vulture src`\n\n```text\n' >> "$report"
+          printf '\n## Vulture\n\nCommand: `vulture src vulture_whitelist.py`\n\n```text\n' >> "$report"
           set +e
-          vulture src 2>&1 | tee -a "$report"
+          vulture src vulture_whitelist.py 2>&1 | tee -a "$report"
           statuses=("${PIPESTATUS[@]}")
           set -e
           printf '\n```\n\nExit code: %s\n' "${statuses[0]}" >> "$report"
