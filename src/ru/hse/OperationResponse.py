@@ -1,12 +1,9 @@
 import base64
 import pickle
-from typing import Any, Optional, Union
-
-import javaobj
-from javaobj import load
 from io import BytesIO
+from typing import Any
 
-from javaobj.v2.transformers import JavaInt
+from javaobj import load
 
 
 class OperationResponse:

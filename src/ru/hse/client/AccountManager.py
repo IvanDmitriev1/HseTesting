@@ -1,18 +1,12 @@
-import atexit
-import threading
+from collections import deque
 from threading import Lock
-import collections
-from typing import Dict
-
+from typing import Collection, Optional
 
 from ru.hse.Account import Account
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.IAuthorizationSource import IAuthorizationSource
 from ru.hse.OperationException import OperationException
 from ru.hse.OperationResponse import OperationResponse
-from collections import deque
-from threading import Lock
-from typing import Collection, Optional
 
 
 class AccountManager:
