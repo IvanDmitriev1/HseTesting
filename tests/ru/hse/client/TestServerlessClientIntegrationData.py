@@ -190,7 +190,6 @@ class TestServerlessClientIntegrationData:
         correct_login = "someLogin"
         correct_password = "somePassword"
         session_id = 1
-        start_balance = 0.0
         delta_correct_deposit = 100.0
 
         # record
@@ -258,7 +257,7 @@ class TestServerlessClientIntegrationData:
 
         try:
             Client.deposit(a, delta_correct_deposit)
-        except OperationException as _:
+        except OperationException:
             pass
 
         a = client.login(correct_login, correct_password)
@@ -343,7 +342,7 @@ class TestServerlessClientIntegrationData:
         client.logout(a)
         try:
             Client.deposit(a, delta_correct_deposit)
-        except OperationException as _:
+        except OperationException:
             pass
         a = client.login(correct_login, correct_password)
 
@@ -428,7 +427,6 @@ class TestServerlessClientIntegrationData:
         correct_login = "someLogin"
         correct_password = "somePassword"
         session_id = 1
-        start_balance = 0.0
         delta_withdraw = 100.0
         delta_deposit = 100.0
 
@@ -529,7 +527,7 @@ class TestServerlessClientIntegrationData:
         client.logout(account)
         try:
             Client.withdraw(account, delta_withdraw)
-        except OperationException as _:
+        except OperationException:
             pass
         new_account = client.login(correct_login, correct_password)
 
@@ -554,7 +552,6 @@ class TestServerlessClientIntegrationData:
         correct_login = "someLogin"
         correct_password = "somePassword"
         session_id = 1
-        start_balance = 0.0
         delta_correct_withdraw = 100.0
 
         # record

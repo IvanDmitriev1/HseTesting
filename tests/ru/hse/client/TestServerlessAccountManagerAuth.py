@@ -2,7 +2,6 @@ import pytest
 from unittest import mock
 
 from ru.hse.OperationException import OperationException
-from ru.hse.Account import Account
 from ru.hse.client.AccountManager import AccountManager
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.IAuthorizationSource import IAuthorizationSource
@@ -265,9 +264,6 @@ class TestServerlessAccountManagerAuth:
         ), "Response code is not NOT LOGGED for logout call with no account in cache"
 
     def test_account_manager_init_null_argument_first(self):
-        # arrange
-        data_source = "some_data_source"  # Предполагаем, что dataSource передается как параметр в Java-версии
-
         # act
         with pytest.raises(OperationException) as excinfo:
             AccountManager(None, self.data_source)
@@ -413,7 +409,6 @@ class TestServerlessAccountManagerAuth:
         correct_password = "somePassword"
         correct_session = 1
         incorrect_session = 9
-        delta_correct_deposit = 100.0
 
         # record
         self.auth_source.login.return_value = OperationResponse(
