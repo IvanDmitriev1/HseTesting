@@ -124,9 +124,9 @@ jobs:
         run: |
           set -euo pipefail
           report=reports/static-analysis.md
-          printf '\n## Bandit (tests)\n\nCommand: `bandit -r tests`\n\n```text\n' >> "$report"
+          printf '\n## Bandit (tests)\n\nCommand: `bandit -r tests -c bandit-tests.yaml`\n\n```text\n' >> "$report"
           set +e
-          bandit -r tests 2>&1 | tee -a "$report"
+          bandit -r tests -c bandit-tests.yaml 2>&1 | tee -a "$report"
           statuses=("${PIPESTATUS[@]}")
           set -e
           printf '\n```\n\nExit code: %s\n' "${statuses[0]}" >> "$report"

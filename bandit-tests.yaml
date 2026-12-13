@@ -1,0 +1,6 @@
+# Bandit config used only for the tests/ scan; src/ is scanned with defaults.
+skips:
+  # B101 assert_used: pytest uses plain assert as its assertion mechanism.
+  - B101
+  # B105 hardcoded_password_string: literal test credentials sent to mocks or the local test server.
+  - B105

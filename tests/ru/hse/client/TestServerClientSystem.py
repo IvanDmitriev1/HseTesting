@@ -1,8 +1,12 @@
+import contextlib
 import os
 import time
+import shutil
 import socket
 import pytest
-from subprocess import Popen, PIPE
+
+# Starts the bundled local test server jar only.
+from subprocess import Popen, PIPE, TimeoutExpired  # nosec B404
 from pathlib import Path
 from random import randint
 
@@ -32,8 +36,13 @@ class TestServerClientSystem:
         server_dir = project_root / "server"
         jar_path = server_dir / "HomeTask04Java.jar"
 
-        process = Popen(
-            ["java", "-jar", jar_path.name],
+        java = shutil.which("java")
+        if java is None:
+            pytest.fail("java executable not found on PATH")
+
+        # Fixed argument list for the bundled server jar; no untrusted input.
+        process = Popen(  # nosec B603
+            [java, "-jar", jar_path.name],
             cwd=str(server_dir),
             stdin=PIPE,
             stdout=PIPE,
@@ -45,31 +54,28 @@ class TestServerClientSystem:
 
         yield "local-server"
 
-        try:
+        with contextlib.suppress(OSError, ValueError):
             if process.stdin:
                 process.stdin.write("stop\n")
                 process.stdin.flush()
-        except Exception:
-            pass
 
         try:
             process.wait(timeout=5)
-        except Exception:
+        except TimeoutExpired:
             try:
                 process.terminate()
                 process.wait(timeout=3)
-            except Exception:
-                try:
+            except (OSError, TimeoutExpired):
+                with contextlib.suppress(OSError):
                     process.kill()
-                except Exception:
-                    pass
 
     def setup_method(self):
         self.client = Client(os.getenv("SERVER_URL", "http://localhost:7000"), None)
 
     def test_client_register_success(self):
         # arrange
-        rand_value = randint(0, 2000)
+        # Only makes test logins unique; not used for security.
+        rand_value = randint(0, 2000)  # nosec B311
         login = f"loginRegisterCorrect_{rand_value}"
 
         # act
@@ -83,7 +89,8 @@ class TestServerClientSystem:
 
     def test_client_login_success(self):
         # arrange
-        rand_value = randint(0, 2000)
+        # Only makes test logins unique; not used for security.
+        rand_value = randint(0, 2000)  # nosec B311
         login = f"loginCorrectForRelogin_{rand_value}"
         account = self.client.register(login, "somePassword")
         self.client.logout(account)
