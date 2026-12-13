@@ -106,6 +106,32 @@ jobs:
           printf '\n```\n\nExit code: %s\n' "${statuses[0]}" >> "$report"
           if [ "${statuses[0]}" -ne 0 ]; then exit "${statuses[0]}"; fi
           exit "${statuses[1]}"
+      - name: Vulture (tests)
+        shell: bash
+        run: |
+          set -euo pipefail
+          report=reports/static-analysis.md
+          printf '\n## Vulture (tests)\n\nCommand: `vulture src tests vulture_whitelist.py`\n\n```text\n' >> "$report"
+          set +e
+          vulture src tests vulture_whitelist.py 2>&1 | tee -a "$report"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '\n```\n\nExit code: %s\n' "${statuses[0]}" >> "$report"
+          if [ "${statuses[0]}" -ne 0 ]; then exit "${statuses[0]}"; fi
+          exit "${statuses[1]}"
+      - name: Bandit (tests)
+        shell: bash
+        run: |
+          set -euo pipefail
+          report=reports/static-analysis.md
+          printf '\n## Bandit (tests)\n\nCommand: `bandit -r tests`\n\n```text\n' >> "$report"
+          set +e
+          bandit -r tests 2>&1 | tee -a "$report"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '\n```\n\nExit code: %s\n' "${statuses[0]}" >> "$report"
+          if [ "${statuses[0]}" -ne 0 ]; then exit "${statuses[0]}"; fi
+          exit "${statuses[1]}"
       - name: Pytest
         shell: bash
         timeout-minutes: 2
